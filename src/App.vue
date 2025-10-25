@@ -119,7 +119,7 @@ watch([pidParam, pidControl, pidDebug], () => {
 
 const MIN_INTERVAL = 20
 
-let isActive = true
+const running = ref(false)
 
 onMounted(() => {
   const canvasEl = canvas.value!
@@ -154,7 +154,10 @@ onMounted(() => {
       Math.abs(curr.value - target) < errorEpsilon &&
       Math.abs(output.value) < outputEpsilon
     )
-    if (isStablePoint) stableTime.value = time.value
+    if (isStablePoint) {
+      stableTime.value = time.value
+      running.value = false
+    }
 
     canvasEl.width = canvasEl.clientWidth
     canvasEl.height = canvasEl.clientHeight
@@ -200,7 +203,7 @@ onMounted(() => {
   }
 
   const updateFrame = async () => {
-    if (! isActive) return
+    if (! running.value) return
 
     const expectedInterval = pidControl.dt * 1000 / pidDebug.timeScale
     const updateCount = Math.max(1, Math.floor(MIN_INTERVAL / expectedInterval))
@@ -216,11 +219,15 @@ onMounted(() => {
     _update(updateCount)
   }
 
-  updateFrame()
+  watch(running, newRunning => {
+    if (newRunning) updateFrame()
+  })
+
+  running.value = true
 })
 
 onUnmounted(() => {
-  isActive = false
+  running.value = false
 })
 </script>
 
@@ -342,7 +349,10 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <button @click="resetState">Reset</button>
+          <div>
+            <button @click="resetState">Reset</button>
+            <button @click="running = ! running">{{ running ? 'Pause' : 'Resume' }}</button>
+          </div>
         </div>
 
         <div class="section grow">
